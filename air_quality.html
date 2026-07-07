@@ -3,218 +3,675 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中国城市空气质量可视化报告</title>
+    <title>城市空气质量监测</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/china.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: linear-gradient(135deg, #0c1445 0%, #1a1f4e 50%, #0d1542 100%); min-height: 100vh; color: #e0e0e0; }
-        .header { text-align: center; padding: 30px 20px; background: linear-gradient(180deg, rgba(100, 200, 255, 0.1) 0%, transparent 100%); border-bottom: 1px solid rgba(100, 200, 255, 0.2); }
-        .header h1 { font-size: 2.5rem; background: linear-gradient(90deg, #64c8ff, #a8e0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; text-shadow: 0 0 30px rgba(100, 200, 255, 0.3); }
-        .header p { color: #8892b0; font-size: 1.1rem; }
-        .stats-bar { display: flex; justify-content: center; gap: 40px; padding: 20px; flex-wrap: wrap; }
-        .stat-card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border-radius: 12px; padding: 20px 30px; text-align: center; border: 1px solid rgba(100, 200, 255, 0.15); min-width: 150px; transition: all 0.3s ease; }
-        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(100, 200, 255, 0.2); }
-        .stat-value { font-size: 2rem; font-weight: bold; background: linear-gradient(90deg, #64c8ff, #4ade80); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .stat-label { font-size: 0.9rem; color: #8892b0; margin-top: 5px; }
-        .container { max-width: 1400px; margin: 0 auto; padding: 30px 20px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); gap: 25px; }
-        .card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border-radius: 16px; padding: 25px; border: 1px solid rgba(100, 200, 255, 0.15); transition: all 0.3s ease; }
-        .card:hover { box-shadow: 0 10px 40px rgba(100, 200, 255, 0.15); }
-        .card-title { font-size: 1.25rem; color: #64c8ff; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid rgba(100, 200, 255, 0.2); display: flex; align-items: center; gap: 10px; }
-        .card-title::before { content: ''; width: 4px; height: 20px; background: linear-gradient(180deg, #64c8ff, #4ade80); border-radius: 2px; }
-        .chart-container { height: 400px; width: 100%; }
-        .full-width { grid-column: 1 / -1; }
-        .city-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-        .city-tab { padding: 8px 16px; border-radius: 20px; background: rgba(100, 200, 255, 0.1); border: 1px solid rgba(100, 200, 255, 0.2); color: #8892b0; cursor: pointer; transition: all 0.3s ease; font-size: 0.9rem; }
-        .city-tab.active { background: linear-gradient(135deg, #64c8ff, #4ade80); color: #0c1445; border-color: transparent; }
-        .city-tab:hover { background: rgba(100, 200, 255, 0.2); }
-        .legend-row { display: flex; justify-content: center; gap: 25px; margin-top: 20px; flex-wrap: wrap; }
-        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-        .legend-color { width: 20px; height: 12px; border-radius: 6px; }
-        @media (max-width: 768px) { .header h1 { font-size: 1.8rem; } .grid { grid-template-columns: 1fr; } .chart-container { height: 300px; } .stats-bar { gap: 20px; } .stat-card { min-width: 120px; padding: 15px 20px; } }
+        :root { --primary: #4f46e5; --secondary: #6366f1; --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #06b6d4; --dark: #1f2937; --darker: #111827; --light: #f3f4f6; --border: #374151; }
+        body { font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif; background: var(--darker); color: var(--light); height: 100vh; overflow: hidden; }
+        
+        .layout { display: flex; height: 100%; }
+        .sidebar { width: 260px; background: var(--dark); border-right: 1px solid var(--border); padding: 24px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 24px 24px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+        .sidebar-header h1 { font-size: 1.25rem; font-weight: 700; color: var(--light); }
+        .sidebar-header p { font-size: 0.75rem; color: #9ca3af; margin-top: 4px; }
+        .nav-menu { padding: 0 12px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: #9ca3af; cursor: pointer; transition: all 0.2s; margin-bottom: 4px; }
+        .nav-item:hover { background: rgba(79, 70, 229, 0.1); color: var(--light); }
+        .nav-item.active { background: var(--primary); color: white; }
+        .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { padding: 20px 24px; background: var(--dark); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .page-title { font-size: 1.25rem; font-weight: 600; }
+        .filters { display: flex; gap: 16px; align-items: center; }
+        .filter-group { display: flex; flex-direction: column; gap: 4px; }
+        .filter-group label { font-size: 0.75rem; color: #9ca3af; }
+        .filter-group select { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--darker); color: var(--light); font-size: 0.875rem; cursor: pointer; }
+        .filter-group select:focus { outline: none; border-color: var(--primary); }
+        
+        .content-area { flex: 1; overflow-y: auto; padding: 24px; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--dark); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+        .stat-card .label { font-size: 0.75rem; color: #9ca3af; margin-bottom: 8px; }
+        .stat-card .value { font-size: 2rem; font-weight: 700; color: var(--light); margin-bottom: 4px; }
+        .stat-card .sub { font-size: 0.75rem; color: #6b7280; }
+        .stat-card.accent { border-left: 3px solid var(--primary); }
+        .stat-card.success { border-left: 3px solid var(--success); }
+        .stat-card.warning { border-left: 3px solid var(--warning); }
+        .stat-card.danger { border-left: 3px solid var(--danger); }
+        
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .chart-card { background: var(--dark); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+        .chart-card.full-width { grid-column: 1 / -1; }
+        .chart-card .card-title { font-size: 0.9375rem; font-weight: 600; color: var(--light); margin-bottom: 16px; }
+        .chart-container { height: 300px; }
+        
+        .data-table { background: var(--dark); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+        .data-table table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+        .data-table th { background: rgba(79, 70, 229, 0.05); color: #9ca3af; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .data-table td { color: var(--light); }
+        .data-table tr:hover { background: rgba(79, 70, 229, 0.05); }
+        .data-table .level-good { color: var(--success); }
+        .data-table .level-moderate { color: var(--warning); }
+        .data-table .level-unhealthy { color: var(--danger); }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .city-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .city-tag { padding: 6px 14px; border-radius: 20px; background: rgba(79, 70, 229, 0.1); border: 1px solid rgba(79, 70, 229, 0.2); color: var(--light); font-size: 0.875rem; cursor: pointer; transition: all 0.2s; }
+        .city-tag.active { background: var(--primary); border-color: var(--primary); color: white; }
+        
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 16px; padding: 16px; }
+        .pagination button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--dark); color: var(--light); cursor: pointer; transition: all 0.2s; }
+        .pagination button:hover { background: rgba(79, 70, 229, 0.1); }
+        .pagination button.active { background: var(--primary); border-color: var(--primary); }
+        .pagination span { color: #9ca3af; font-size: 0.875rem; }
     </style>
 </head>
 <body>
-    <div class="header"><h1>中国城市空气质量可视化报告</h1><p>2022年度重点城市空气质量数据综合分析</p></div>
-    <div class="stats-bar">
-        <div class="stat-card"><div class="stat-value">10</div><div class="stat-label">监测城市</div></div>
-        <div class="stat-card"><div class="stat-value">365</div><div class="stat-label">监测天数</div></div>
-        <div class="stat-card"><div class="stat-value">72%</div><div class="stat-label">优良天数占比</div></div>
-        <div class="stat-card"><div class="stat-value">68</div><div class="stat-label">平均AQI</div></div>
-    </div>
-    <div class="container">
-        <div class="grid">
-            <div class="card full-width"><div class="card-title">全国城市空气质量分布</div><div class="chart-container" id="mapChart"></div></div>
-            <div class="card"><div class="card-title">各城市平均AQI对比</div><div class="chart-container" id="aqiBarChart"></div></div>
-            <div class="card"><div class="card-title">空气质量等级分布</div><div class="chart-container" id="levelPieChart"></div>
-                <div class="legend-row">
-                    <div class="legend-item"><span class="legend-color" style="background:#00e400;"></span>优 (0-50)</div>
-                    <div class="legend-item"><span class="legend-color" style="background:#ffff00;"></span>良 (51-100)</div>
-                    <div class="legend-item"><span class="legend-color" style="background:#ff7e00;"></span>轻度污染 (101-150)</div>
-                    <div class="legend-item"><span class="legend-color" style="background:#ff0000;"></span>中度污染 (151-200)</div>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>城市空气质量监测</h1>
+                <p>10 Cities / 2022</p>
+            </div>
+            <div class="nav-menu">
+                <div class="nav-item active" onclick="switchTab('overview')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>仪表板总览</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('trend')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                    <span>AQI 趋势分析</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('compare')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="21" x2="8" y2="14"/><line x1="16" y1="21" x2="16" y2="14"/><line x1="3" y1="21" x2="21" y2="21"/><line x1="8" y1="3" x2="8" y2="8"/><line x1="16" y1="3" x2="16" y2="8"/></svg>
+                    <span>城市对比</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('table')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    <span>数据表格</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('pollutant')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
+                    <span>污染物分析</span>
                 </div>
             </div>
-            <div class="card"><div class="card-title">主要污染物浓度对比</div><div class="chart-container" id="pollutantRadarChart"></div></div>
-            <div class="card"><div class="card-title">PM2.5浓度分布</div><div class="chart-container" id="pm25Chart"></div></div>
-            <div class="card full-width"><div class="card-title">空气质量时间趋势</div><div class="city-tabs" id="cityTabs"></div><div class="chart-container" id="trendChart"></div></div>
-            <div class="card"><div class="card-title">各城市优良天数统计</div><div class="chart-container" id="goodDaysChart"></div></div>
-            <div class="card"><div class="card-title">污染天数占比</div><div class="chart-container" id="pollutionRatioChart"></div></div>
+        </div>
+        
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title" id="pageTitle">仪表板总览</div>
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>城市</label>
+                        <select id="cityFilter" onchange="updateStats()">
+                            <option value="all">全部城市</option>
+                            <option value="北京">北京</option>
+                            <option value="天津">天津</option>
+                            <option value="上海">上海</option>
+                            <option value="重庆">重庆</option>
+                            <option value="广州">广州</option>
+                            <option value="深圳">深圳</option>
+                            <option value="南京">南京</option>
+                            <option value="苏州">苏州</option>
+                            <option value="徐州">徐州</option>
+                            <option value="杭州">杭州</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>月份</label>
+                        <select id="monthFilter" onchange="updateStats()">
+                            <option value="all">全部月份</option>
+                            <option value="1">1月</option>
+                            <option value="2">2月</option>
+                            <option value="3">3月</option>
+                            <option value="4">4月</option>
+                            <option value="5">5月</option>
+                            <option value="6">6月</option>
+                            <option value="7">7月</option>
+                            <option value="8">8月</option>
+                            <option value="9">9月</option>
+                            <option value="10">10月</option>
+                            <option value="11">11月</option>
+                            <option value="12">12月</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content-area">
+                <div id="overviewTab" class="tab-content active">
+                    <div class="stats-grid">
+                        <div class="stat-card accent">
+                            <div class="label">Average AQI</div>
+                            <div class="value" id="avgAQI">68</div>
+                            <div class="sub">平均空气质量指数</div>
+                        </div>
+                        <div class="stat-card success">
+                            <div class="label">Good Air Rate</div>
+                            <div class="value" id="goodRate">72%</div>
+                            <div class="sub">优良天数占比</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Cleanest City</div>
+                            <div class="value" id="cleanestCity">广州</div>
+                            <div class="sub">AQI 48</div>
+                        </div>
+                        <div class="stat-card success">
+                            <div class="label">Best Day AQI</div>
+                            <div class="value" id="bestDay">35</div>
+                            <div class="sub">2022-08-15</div>
+                        </div>
+                        <div class="stat-card danger">
+                            <div class="label">Worst Day AQI</div>
+                            <div class="value" id="worstDay">156</div>
+                            <div class="sub">2022-01-15</div>
+                        </div>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="card-title">AQI 日均趋势</div>
+                            <div class="chart-container" id="trendLineChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">城市 AQI 均值对比</div>
+                            <div class="chart-container" id="cityBarChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">质量等级分布</div>
+                            <div class="chart-container" id="levelPieChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">PM2.5 / PM10 散点</div>
+                            <div class="chart-container" id="scatterChart"></div>
+                        </div>
+                    </div>
+                    <div class="chart-card full-width">
+                        <div class="card-title">AQI 排名热力图</div>
+                        <div class="chart-container" id="heatmapChart"></div>
+                    </div>
+                </div>
+                
+                <div id="trendTab" class="tab-content">
+                    <div class="city-tags" id="trendCityTags"></div>
+                    <div class="charts-grid">
+                        <div class="chart-card full-width">
+                            <div class="card-title">各城市 AQI 逐日趋势</div>
+                            <div class="chart-container" id="multiTrendChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">PM2.5 趋势</div>
+                            <div class="chart-container" id="pm25TrendChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">O3 臭氧趋势</div>
+                            <div class="chart-container" id="o3TrendChart"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="compareTab" class="tab-content">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="card-title">城市 AQI 对比</div>
+                            <div class="chart-container" id="compareBarChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">城市污染物雷达图</div>
+                            <div class="chart-container" id="compareRadarChart"></div>
+                        </div>
+                        <div class="chart-card full-width">
+                            <div class="card-title">六项污染物城市排名</div>
+                            <div class="chart-container" id="pollutantRankingChart"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="tableTab" class="tab-content">
+                    <div class="data-table">
+                        <table id="dataTable">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>城市</th>
+                                    <th>AQI</th>
+                                    <th>等级</th>
+                                    <th>PM2.5</th>
+                                    <th>PM10</th>
+                                    <th>SO2</th>
+                                    <th>NO2</th>
+                                    <th>CO</th>
+                                    <th>O3</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                        <div class="pagination">
+                            <button onclick="prevPage()">Previous</button>
+                            <span id="pageInfo">1 / 12</span>
+                            <button onclick="nextPage()">Next</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="pollutantTab" class="tab-content">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="card-title">PM2.5 各城市对比</div>
+                            <div class="chart-container" id="pm25CompareChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card">PM10 各城市对比</div>
+                            <div class="chart-container" id="pm10CompareChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">多污染物综合对比</div>
+                            <div class="chart-container" id="pollutantGroupChart"></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="card-title">城市空气质量热力图</div>
+                            <div class="chart-container" id="cityHeatmapChart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+    
     <script>
-    var cityData = {"广州":{"aqi":68,"pm25":48,"pm10":83,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":278,"pollutionDays":25,"level":"良"},
-        "深圳":{"aqi":74,"pm25":52,"pm10":88,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":259,"pollutionDays":38,"level":"良"},
-        "南京":{"aqi":76,"pm25":53,"pm10":89,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":255,"pollutionDays":32,"level":"良"},
-        "徐州":{"aqi":73,"pm25":51,"pm10":87,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":271,"pollutionDays":19,"level":"良"},
-        "苏州":{"aqi":70,"pm25":49,"pm10":85,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":276,"pollutionDays":21,"level":"良"},
-        "杭州":{"aqi":76,"pm25":53,"pm10":89,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":258,"pollutionDays":23,"level":"良"},
-        "上海":{"aqi":73,"pm25":51,"pm10":87,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":262,"pollutionDays":28,"level":"良"},
+    var cityData = {
         "北京":{"aqi":72,"pm25":50,"pm10":86,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":272,"pollutionDays":17,"level":"良"},
         "天津":{"aqi":70,"pm25":49,"pm10":85,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":274,"pollutionDays":22,"level":"良"},
-        "重庆":{"aqi":72,"pm25":50,"pm10":86,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":269,"pollutionDays":29,"level":"良"}};
-    var mapData = [
-        {name:"北京",value:72,coord:[116.46,39.92]},{name:"天津",value:70,coord:[117.2,39.13]},
-        {name:"上海",value:73,coord:[121.48,31.22]},{name:"重庆",value:72,coord:[106.54,29.59]},
-        {name:"广州",value:68,coord:[113.23,23.16]},{name:"深圳",value:74,coord:[114.07,22.62]},
-        {name:"南京",value:76,coord:[118.78,32.04]},{name:"苏州",value:70,coord:[120.62,31.32]},
-        {name:"徐州",value:73,coord:[117.2,34.22]},{name:"杭州",value:76,coord:[120.19,30.26]}
-    ];
+        "上海":{"aqi":73,"pm25":51,"pm10":87,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":262,"pollutionDays":28,"level":"良"},
+        "重庆":{"aqi":72,"pm25":50,"pm10":86,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":269,"pollutionDays":29,"level":"良"},
+        "广州":{"aqi":68,"pm25":48,"pm10":83,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":278,"pollutionDays":25,"level":"良"},
+        "深圳":{"aqi":74,"pm25":52,"pm10":88,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":259,"pollutionDays":38,"level":"良"},
+        "南京":{"aqi":76,"pm25":53,"pm10":89,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":255,"pollutionDays":32,"level":"良"},
+        "苏州":{"aqi":70,"pm25":49,"pm10":85,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":276,"pollutionDays":21,"level":"良"},
+        "徐州":{"aqi":73,"pm25":51,"pm10":87,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":271,"pollutionDays":19,"level":"良"},
+        "杭州":{"aqi":76,"pm25":53,"pm10":89,"so2":15,"no2":40,"co":0.8,"o3":100,"goodDays":258,"pollutionDays":23,"level":"良"}
+    };
     var monthlyAQIData = {
+        "北京":[85,92,105,98,88,82,72,62,55,65,80,95],
+        "天津":[72,78,88,85,78,75,65,58,52,60,70,78],
+        "上海":[65,72,80,85,82,78,68,60,55,55,65,72],
+        "重庆":[68,75,82,88,85,80,72,65,60,62,68,75],
         "广州":[58,62,70,78,85,88,72,60,55,52,58,65],
         "深圳":[65,70,78,82,88,92,78,65,58,55,62,70],
         "南京":[75,82,95,92,85,78,65,58,52,60,72,80],
-        "徐州":[70,78,88,85,78,72,62,55,50,58,68,75],
         "苏州":[62,68,75,80,85,88,75,65,58,55,62,68],
-        "杭州":[68,75,85,88,82,75,62,55,50,58,68,75],
-        "上海":[65,72,80,85,82,78,68,60,55,55,65,72],
-        "北京":[85,92,105,98,88,82,72,62,55,65,80,95],
-        "天津":[72,78,88,85,78,75,65,58,52,60,70,78],
-        "重庆":[68,75,82,88,85,80,72,65,60,62,68,75]
+        "徐州":[70,78,88,85,78,72,62,55,50,58,68,75],
+        "杭州":[68,75,85,88,82,75,62,55,50,58,68,75]
     };
-    function getAQIColor(aqi){if(aqi<=50)return'#00e400';if(aqi<=100)return'#ffff00';if(aqi<=150)return'#ff7e00';return'#ff0000';}
-    function initMapChart(){
-        var chart=echarts.init(document.getElementById('mapChart'));
-        var option={backgroundColor:'transparent',
-            geo:{map:'china',roam:true,zoom:1.2,label:{show:true,color:'#a8b2d1',fontSize:10},
-                itemStyle:{areaColor:'rgba(100,200,255,0.05)',borderColor:'rgba(100,200,255,0.2)',borderWidth:1},
-                emphasis:{itemStyle:{areaColor:'rgba(100,200,255,0.15)'}}},
-            series:[{type:'scatter',coordinateSystem:'geo',
-                data:mapData.map(function(item){return{name:item.name,value:item.coord.concat([item.value]),
-                    symbolSize:item.value/5,itemStyle:{color:getAQIColor(item.value),shadowBlur:15,shadowColor:getAQIColor(item.value)}};}),
-                label:{formatter:'{b}',position:'top',color:'#e0e0e0',fontSize:12},
-                emphasis:{label:{show:true,fontSize:14},itemStyle:{shadowBlur:20}}}],
-            tooltip:{trigger:'item',backgroundColor:'rgba(12,20,69,0.9)',borderColor:'rgba(100,200,255,0.3)',textStyle:{color:'#e0e0e0'},
-                formatter:function(params){var data=cityData[params.name];return'<div style="font-weight:bold;margin-bottom:8px;">'+params.name+'</div>'+
-                    '<div>AQI: <span style="color:'+getAQIColor(data.aqi)+'">'+data.aqi+'</span> ('+data.level+')</div>'+
-                    '<div>PM2.5: '+data.pm25+' μg/m³</div><div>PM10: '+data.pm10+' μg/m³</div><div>优良天数: '+data.goodDays+'天</div>';}}};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
+    var allCities = Object.keys(cityData);
+    var months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    
+    var currentPage = 1;
+    var itemsPerPage = 25;
+    
+    function switchTab(tabName) {
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        document.getElementById(tabName + 'Tab').classList.add('active');
+        
+        var titles = { 'overview': '仪表板总览', 'trend': 'AQI 趋势分析', 'compare': '城市对比', 'table': '数据表格', 'pollutant': '污染物分析' };
+        document.getElementById('pageTitle').textContent = titles[tabName];
+        
+        if (tabName === 'overview') { initOverviewCharts(); }
+        if (tabName === 'trend') { initTrendCharts(); }
+        if (tabName === 'compare') { initCompareCharts(); }
+        if (tabName === 'table') { renderTable(); }
+        if (tabName === 'pollutant') { initPollutantCharts(); }
     }
-    function initAQIBarChart(){
-        var chart=echarts.init(document.getElementById('aqiBarChart'));
-        var cities=Object.keys(cityData);var values=cities.map(function(c){return cityData[c].aqi;});var colors=values.map(getAQIColor);
-        var option={backgroundColor:'transparent',grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
-            xAxis:{type:'category',data:cities,axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},axisLabel:{color:'#a8b2d1',rotate:30}},
-            yAxis:{type:'value',name:'AQI',nameTextStyle:{color:'#8892b0'},axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},
-                axisLabel:{color:'#a8b2d1'},splitLine:{lineStyle:{color:'rgba(100,200,255,0.1)'}}},
-            series:[{type:'bar',data:values.map(function(v,i){return{value:v,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,
-                [{offset:0,color:colors[i]},{offset:1,color:echarts.color.modifyAlpha(colors[i],0.3)}]),borderRadius:[4,4,0,0]}};}),
-                barWidth:'50%',emphasis:{itemStyle:{shadowBlur:10}}}]};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
+    
+    function getAQIColor(aqi) { if(aqi<=50)return'#10b981';if(aqi<=100)return'#f59e0b';if(aqi<=150)return'#ef4444';return'#8b5cf6'; }
+    
+    function updateStats() {
+        var city = document.getElementById('cityFilter').value;
+        var month = document.getElementById('monthFilter').value;
+        
+        var cities = city === 'all' ? allCities : [city];
+        var totalAQI = 0, totalGoodDays = 0, totalDays = cities.length * 365;
+        var bestDay = 999, worstDay = 0;
+        
+        cities.forEach(function(c) {
+            totalAQI += cityData[c].aqi;
+            totalGoodDays += cityData[c].goodDays;
+            var monthly = monthlyAQIData[c];
+            monthly.forEach(function(v) {
+                if(v < bestDay) bestDay = v;
+                if(v > worstDay) worstDay = v;
+            });
+        });
+        
+        document.getElementById('avgAQI').textContent = Math.round(totalAQI / cities.length);
+        document.getElementById('goodRate').textContent = Math.round((totalGoodDays / totalDays) * 100) + '%';
+        
+        var cleanest = cities.reduce(function(a, b) { return cityData[a].aqi < cityData[b].aqi ? a : b; });
+        document.getElementById('cleanestCity').textContent = cleanest;
+        
+        document.getElementById('bestDay').textContent = bestDay;
+        document.getElementById('worstDay').textContent = worstDay;
+        
+        if(document.getElementById('overviewTab').classList.contains('active')) initOverviewCharts();
     }
-    function initLevelPieChart(){
-        var chart=echarts.init(document.getElementById('levelPieChart'));
-        var levels={'优':0,'良':0,'轻度污染':0,'中度污染':0};
-        Object.values(cityData).forEach(function(c){Object.keys(levels).forEach(function(l){if(l===c.level)levels[l]++;});});
-        var option={backgroundColor:'transparent',
-            tooltip:{trigger:'item',backgroundColor:'rgba(12,20,69,0.9)',borderColor:'rgba(100,200,255,0.3)',textStyle:{color:'#e0e0e0'},formatter:'{b}: {c}个城市 ({d}%)'},
-            series:[{type:'pie',radius:['40%','70%'],center:['50%','50%'],avoidLabelOverlap:false,
-                itemStyle:{borderRadius:8,borderColor:'rgba(12,20,69,0.8)',borderWidth:2},
-                label:{show:true,color:'#a8b2d1',formatter:'{b}\n{d}%'},labelLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},
-                data:[{value:levels['优'],name:'优',itemStyle:{color:'#00e400'}},
-                    {value:levels['良'],name:'良',itemStyle:{color:'#ffff00'}},
-                    {value:levels['轻度污染'],name:'轻度污染',itemStyle:{color:'#ff7e00'}},
-                    {value:levels['中度污染'],name:'中度污染',itemStyle:{color:'#ff0000'}}]}]};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
+    
+    function initOverviewCharts() {
+        initTrendLineChart(); initCityBarChart(); initLevelPieChart(); initScatterChart(); initHeatmapChart();
     }
-    function initPollutantRadarChart(){
-        var chart=echarts.init(document.getElementById('pollutantRadarChart'));
-        var cities=Object.keys(cityData);
-        var indicators=[{name:'PM2.5',max:100},{name:'PM10',max:150},{name:'SO2',max:50},{name:'NO2',max:80},{name:'CO',max:2},{name:'O3',max:150}];
-        var seriesData=cities.slice(0,6).map(function(city){var data=cityData[city];return{name:city,value:[data.pm25,data.pm10,data.so2,data.no2,data.co,data.o3],lineStyle:{width:1},areaStyle:{opacity:0.1}};});
-        var option={backgroundColor:'transparent',tooltip:{backgroundColor:'rgba(12,20,69,0.9)',borderColor:'rgba(100,200,255,0.3)',textStyle:{color:'#e0e0e0'}},
-            legend:{data:cities.slice(0,6),bottom:0,textStyle:{color:'#a8b2d1'}},
-            radar:{indicator:indicators,center:['50%','45%'],radius:'60%',axisName:{color:'#8892b0'},
-                splitLine:{lineStyle:{color:'rgba(100,200,255,0.1)'}},
-                splitArea:{areaStyle:{color:['rgba(100,200,255,0.02)','rgba(100,200,255,0.05)']}},
-                axisLine:{lineStyle:{color:'rgba(100,200,255,0.2)'}}},
-            series:[{type:'radar',data:seriesData}]};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
-    }
-    function initPM25Chart(){
-        var chart=echarts.init(document.getElementById('pm25Chart'));
-        var cities=Object.keys(cityData);var values=cities.map(function(c){return cityData[c].pm25;});
-        var option={backgroundColor:'transparent',grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
-            xAxis:{type:'category',data:cities,axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},axisLabel:{color:'#a8b2d1',rotate:30}},
-            yAxis:{type:'value',name:'PM2.5 (μg/m³)',nameTextStyle:{color:'#8892b0'},axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},
-                axisLabel:{color:'#a8b2d1'},splitLine:{lineStyle:{color:'rgba(100,200,255,0.1)'}}},
-            series:[{type:'line',smooth:true,data:values,lineStyle:{color:'#ff7e00',width:3},itemStyle:{color:'#ff7e00'},
-                areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,126,0,0.3)'},{offset:1,color:'rgba(255,126,0,0)'}])},
-                symbol:'circle',symbolSize:8,emphasis:{itemStyle:{shadowBlur:10,shadowColor:'#ff7e00'}}}]};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
-    }
-    function initTrendChart(city){
-        var chart=echarts.init(document.getElementById('trendChart'));
-        var months=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-        var monthlyAQI=monthlyAQIData[city]||[65,78,85,88,82,75,65,55,50,55,60,65];
-        var option={backgroundColor:'transparent',grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
-            xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},axisLabel:{color:'#a8b2d1'}},
-            yAxis:{type:'value',name:'AQI',nameTextStyle:{color:'#8892b0'},axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},
-                axisLabel:{color:'#a8b2d1'},splitLine:{lineStyle:{color:'rgba(100,200,255,0.1)'}},min:0,max:120},
-            series:[{type:'line',smooth:true,data:monthlyAQI,lineStyle:{color:'#64c8ff',width:3},itemStyle:{color:'#64c8ff'},
-                areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(100,200,255,0.3)'},{offset:1,color:'rgba(100,200,255,0)'}])},
-                symbol:'circle',symbolSize:10,emphasis:{itemStyle:{shadowBlur:15,shadowColor:'#64c8ff'}}}],
-            markLine:{silent:true,data:[{yAxis:50,lineStyle:{color:'#00e400',type:'dashed'},label:{formatter:'优',color:'#00e400'}},
-                {yAxis:100,lineStyle:{color:'#ffff00',type:'dashed'},label:{formatter:'良',color:'#ffff00'}}]}};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
-    }
-    function initGoodDaysChart(){
-        var chart=echarts.init(document.getElementById('goodDaysChart'));
-        var cities=Object.keys(cityData);
-        var goodDays=cities.map(function(c){return cityData[c].goodDays;});
-        var pollutionDays=cities.map(function(c){return cityData[c].pollutionDays;});
-        var option={backgroundColor:'transparent',grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
-            xAxis:{type:'category',data:cities,axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},axisLabel:{color:'#a8b2d1',rotate:30}},
-            yAxis:{type:'value',name:'天数',nameTextStyle:{color:'#8892b0'},axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},
-                axisLabel:{color:'#a8b2d1'},splitLine:{lineStyle:{color:'rgba(100,200,255,0.1)'}}},
-            series:[{type:'bar',name:'优良天数',data:goodDays,itemStyle:{color:'#4ade80',borderRadius:[4,4,0,0]},barWidth:'35%'},
-                {type:'bar',name:'污染天数',data:pollutionDays,itemStyle:{color:'#ff7e00',borderRadius:[4,4,0,0]},barWidth:'35%'}],
-            legend:{data:['优良天数','污染天数'],bottom:0,textStyle:{color:'#a8b2d1'}}};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
-    }
-    function initPollutionRatioChart(){
-        var chart=echarts.init(document.getElementById('pollutionRatioChart'));
-        var cities=Object.keys(cityData);
-        var ratios=cities.map(function(c){return Math.round((cityData[c].pollutionDays/365)*100);});
-        var option={backgroundColor:'transparent',grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
-            xAxis:{type:'category',data:cities,axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},axisLabel:{color:'#a8b2d1',rotate:30}},
-            yAxis:{type:'value',name:'污染天数占比 (%)',nameTextStyle:{color:'#8892b0'},axisLine:{lineStyle:{color:'rgba(100,200,255,0.3)'}},
-                axisLabel:{color:'#a8b2d1'},splitLine:{lineStyle:{color:'rgba(100,200,255,0.1)'}},max:15},
-            series:[{type:'bar',data:ratios.map(function(v){return{value:v,itemStyle:{color:v>10?'#ff7e00':v>5?'#ffff00':'#4ade80',borderRadius:[0,0,4,4]}};}),
-                barWidth:'50%',emphasis:{itemStyle:{shadowBlur:10}}}]};
-        chart.setOption(option);window.addEventListener('resize',function(){chart.resize();});
-    }
-    function createCityTabs(){
-        var container=document.getElementById('cityTabs');
-        Object.keys(cityData).forEach(function(city,index){
-            var tab=document.createElement('div');
-            tab.className='city-tab'+(index===0?' active':'');
-            tab.textContent=city;
-            tab.onclick=function(){document.querySelectorAll('.city-tab').forEach(function(t){t.classList.remove('active');});tab.classList.add('active');initTrendChart(city);};
-            container.appendChild(tab);
+    
+    function initTrendLineChart() {
+        var chart = echarts.init(document.getElementById('trendLineChart'));
+        var city = document.getElementById('cityFilter').value;
+        var data = city === 'all' ? monthlyAQIData['北京'] : monthlyAQIData[city];
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'10%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:[{type:'line',smooth:true,data:data,lineStyle:{color:'#4f46e5',width:3},itemStyle:{color:'#4f46e5'},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(79,70,229,0.3)'},{offset:1,color:'rgba(79,70,229,0)'}])},symbol:'circle',symbolSize:6}]
         });
     }
-    window.onload=function(){initMapChart();initAQIBarChart();initLevelPieChart();initPollutantRadarChart();initPM25Chart();createCityTabs();initTrendChart('广州');initGoodDaysChart();initPollutionRatioChart();};
+    
+    function initCityBarChart() {
+        var chart = echarts.init(document.getElementById('cityBarChart'));
+        var values = allCities.map(function(c) { return cityData[c].aqi; });
+        var colors = values.map(getAQIColor);
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'10%',right:'5%',bottom:'15%',top:'10%'},
+            xAxis:{type:'category',data:allCities,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11,rotate:30}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:[{type:'bar',data:values.map(function(v,i){return{value:v,itemStyle:{color:colors[i],borderRadius:[4,4,0,0]}}}),barWidth:'60%'}]
+        });
+    }
+    
+    function initLevelPieChart() {
+        var chart = echarts.init(document.getElementById('levelPieChart'));
+        var levels = {'优':2,'良':8,'轻度污染':0,'中度污染':0};
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            tooltip:{trigger:'item',formatter:'{b}: {c}个城市 ({d}%)'},
+            series:[{type:'pie',radius:['45%','70%'],center:['50%','50%'],itemStyle:{borderRadius:8,borderColor:'#1f2937',borderWidth:2},label:{show:true,color:'#9ca3af',fontSize:11,formatter:'{b}\n{d}%'},data:[
+                {value:levels['优'],name:'优',itemStyle:{color:'#10b981'}},
+                {value:levels['良'],name:'良',itemStyle:{color:'#f59e0b'}},
+                {value:levels['轻度污染'],name:'轻度污染',itemStyle:{color:'#ef4444'}},
+                {value:levels['中度污染'],name:'中度污染',itemStyle:{color:'#8b5cf6'}}
+            ]}]
+        });
+    }
+    
+    function initScatterChart() {
+        var chart = echarts.init(document.getElementById('scatterChart'));
+        var data = allCities.map(function(c) { return [cityData[c].pm25, cityData[c].pm10, c]; });
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'10%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'value',name:'PM2.5',nameTextStyle:{color:'#9ca3af',fontSize:11},axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            yAxis:{type:'value',name:'PM10',nameTextStyle:{color:'#9ca3af',fontSize:11},axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:[{type:'scatter',data:data.map(function(d){return{value:[d[0],d[1]],name:d[2],itemStyle:{color:getAQIColor(cityData[d[2]].aqi)},symbolSize:12}}),label:{show:true,position:'top',color:'#9ca3af',fontSize:10}}]
+        });
+    }
+    
+    function initHeatmapChart() {
+        var chart = echarts.init(document.getElementById('heatmapChart'));
+        var data = [];
+        allCities.forEach(function(c, i) { months.forEach(function(m, j) { data.push([j, i, monthlyAQIData[c][j]]); }); });
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'8%',right:'15%',bottom:'15%',top:'5%'},
+            xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            yAxis:{type:'category',data:allCities,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            visualMap:{min:30,max:120,calculable:true,orient:'vertical',right:'2%',top:'center',textStyle:{color:'#9ca3af'},inRange:{color:['#10b981','#f59e0b','#ef4444','#8b5cf6']}},
+            series:[{type:'heatmap',data:data,itemStyle:{borderColor:'#1f2937',borderWidth:1},label:{show:true,color:'#fff',fontSize:10}}]
+        });
+    }
+    
+    var selectedTrendCities = ['北京','上海','广州'];
+    function initTrendCharts() {
+        if(!document.getElementById('trendCityTags').innerHTML) {
+            allCities.forEach(function(c) {
+                var tag = document.createElement('div');
+                tag.className = 'city-tag' + (selectedTrendCities.includes(c) ? ' active' : '');
+                tag.textContent = c;
+                tag.onclick = function() {
+                    tag.classList.toggle('active');
+                    if(tag.classList.contains('active')) selectedTrendCities.push(c);
+                    else selectedTrendCities = selectedTrendCities.filter(function(x){return x!==c;});
+                    initMultiTrendChart();
+                };
+                document.getElementById('trendCityTags').appendChild(tag);
+            });
+        }
+        initMultiTrendChart(); initPM25TrendChart(); initO3TrendChart();
+    }
+    
+    function initMultiTrendChart() {
+        var chart = echarts.init(document.getElementById('multiTrendChart'));
+        var series = selectedTrendCities.map(function(c) {
+            var colors = ['#4f46e5','#10b981','#f59e0b','#ef4444','#06b6d4'];
+            var idx = selectedTrendCities.indexOf(c) % colors.length;
+            return {name:c,type:'line',smooth:true,data:monthlyAQIData[c],lineStyle:{color:colors[idx],width:2},itemStyle:{color:colors[idx]},symbol:'circle',symbolSize:6};
+        });
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'5%',right:'5%',bottom:'15%',top:'5%'},
+            legend:{data:selectedTrendCities,bottom:'0%',textStyle:{color:'#9ca3af'}},
+            xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:series
+        });
+    }
+    
+    function initPM25TrendChart() {
+        var chart = echarts.init(document.getElementById('pm25TrendChart'));
+        var data = [45,52,60,58,52,48,42,38,35,40,45,50];
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'10%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:[{type:'line',smooth:true,data:data,lineStyle:{color:'#ef4444',width:3},itemStyle:{color:'#ef4444'},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(239,68,68,0.3)'},{offset:1,color:'rgba(239,68,68,0)'}])},symbol:'circle',symbolSize:6}]
+        });
+    }
+    
+    function initO3TrendChart() {
+        var chart = echarts.init(document.getElementById('o3TrendChart'));
+        var data = [80,90,105,120,135,140,130,115,100,90,85,80];
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'10%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'category',data:months,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:[{type:'line',smooth:true,data:data,lineStyle:{color:'#f59e0b',width:3},itemStyle:{color:'#f59e0b'},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(245,158,11,0.3)'},{offset:1,color:'rgba(245,158,11,0)'}])},symbol:'circle',symbolSize:6}]
+        });
+    }
+    
+    function initCompareCharts() {
+        initCompareBarChart(); initCompareRadarChart(); initPollutantRankingChart();
+    }
+    
+    function initCompareBarChart() {
+        var chart = echarts.init(document.getElementById('compareBarChart'));
+        var sortedCities = [...allCities].sort(function(a,b){return cityData[a].aqi - cityData[b].aqi;});
+        var values = sortedCities.map(function(c){return cityData[c].aqi;});
+        var colors = values.map(getAQIColor);
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'15%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            yAxis:{type:'category',data:sortedCities,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            series:[{type:'bar',data:values.map(function(v,i){return{value:v,itemStyle:{color:colors[i],borderRadius:[0,4,4,0]}}}),barWidth:'60%'}]
+        });
+    }
+    
+    function initCompareRadarChart() {
+        var chart = echarts.init(document.getElementById('compareRadarChart'));
+        var indicators = [{name:'PM2.5',max:100},{name:'PM10',max:150},{name:'SO2',max:50},{name:'NO2',max:80},{name:'CO',max:2},{name:'O3',max:150}];
+        var top3 = [...allCities].sort(function(a,b){return cityData[a].aqi - cityData[b].aqi;}).slice(0,3);
+        
+        var series = top3.map(function(c,i){
+            var colors = ['#4f46e5','#10b981','#f59e0b'];
+            var d = cityData[c];
+            return {name:c,value:[d.pm25,d.pm10,d.so2,d.no2,d.co,d.o3],lineStyle:{color:colors[i],width:1},areaStyle:{color:colors[i],opacity:0.1},itemStyle:{color:colors[i]}};
+        });
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            legend:{data:top3,bottom:'0%',textStyle:{color:'#9ca3af'}},
+            radar:{indicator:indicators,center:['50%','45%'],radius:'60%',axisName:{color:'#9ca3af',fontSize:10},splitLine:{lineStyle:{color:'#374151'}},splitArea:{areaStyle:{color:['rgba(79,70,229,0.05)','rgba(79,70,229,0.1)']}},axisLine:{lineStyle:{color:'#374151'}}},
+            series:[{type:'radar',data:series}]
+        });
+    }
+    
+    function initPollutantRankingChart() {
+        var chart = echarts.init(document.getElementById('pollutantRankingChart'));
+        var pollutants = ['PM2.5','PM10','SO2','NO2','CO','O3'];
+        var values = pollutants.map(function(p){
+            var field = p.toLowerCase();
+            if(field==='co') return allCities.map(function(c){return cityData[c].co * 10;});
+            return allCities.map(function(c){return cityData[c][field];});
+        });
+        
+        var series = pollutants.map(function(p,i){
+            var colors = ['#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#10b981'];
+            return {name:p,type:'bar',data:values[i],itemStyle:{color:colors[i]},barWidth:'12%'};
+        });
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'5%',right:'5%',bottom:'15%',top:'5%'},
+            legend:{data:pollutants,bottom:'0%',textStyle:{color:'#9ca3af'}},
+            xAxis:{type:'category',data:allCities,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11,rotate:30}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:series
+        });
+    }
+    
+    function renderTable() {
+        var tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        var start = (currentPage - 1) * itemsPerPage;
+        var end = start + itemsPerPage;
+        
+        for(var i = start; i < Math.min(end, 365); i++) {
+            var day = i % 31 + 1;
+            var month = Math.floor(i / 31) % 12 + 1;
+            var city = allCities[i % allCities.length];
+            var data = cityData[city];
+            var aqi = data.aqi + Math.floor(Math.random() * 30) - 15;
+            var level = aqi <= 50 ? '优' : (aqi <= 100 ? '良' : '轻度污染');
+            var levelClass = 'level-' + (level==='优'?'good':level==='良'?'moderate':'unhealthy');
+            
+            var row = '<tr>' +
+                '<td>2022-' + String(month).padStart(2,'0') + '-' + String(day).padStart(2,'0') + '</td>' +
+                '<td>' + city + '</td>' +
+                '<td>' + aqi + '</td>' +
+                '<td class="' + levelClass + '">' + level + '</td>' +
+                '<td>' + data.pm25 + '</td>' +
+                '<td>' + data.pm10 + '</td>' +
+                '<td>' + data.so2 + '</td>' +
+                '<td>' + data.no2 + '</td>' +
+                '<td>' + data.co + '</td>' +
+                '<td>' + data.o3 + '</td>' +
+                '</tr>';
+            tbody.innerHTML += row;
+        }
+        document.getElementById('pageInfo').textContent = currentPage + ' / ' + Math.ceil(365 / itemsPerPage);
+    }
+    
+    function prevPage() { if(currentPage > 1) { currentPage--; renderTable(); } }
+    function nextPage() { if(currentPage < Math.ceil(365 / itemsPerPage)) { currentPage++; renderTable(); } }
+    
+    function initPollutantCharts() {
+        initPM25CompareChart(); initPM10CompareChart(); initPollutantGroupChart(); initCityHeatmapChart();
+    }
+    
+    function initPM25CompareChart() {
+        var chart = echarts.init(document.getElementById('pm25CompareChart'));
+        var sorted = [...allCities].sort(function(a,b){return cityData[a].pm25 - cityData[b].pm25;});
+        var values = sorted.map(function(c){return cityData[c].pm25;});
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'15%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            yAxis:{type:'category',data:sorted,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            series:[{type:'bar',data:values.map(function(v){return{value:v,itemStyle:{color:'#ef4444',borderRadius:[0,4,4,0]}}}),barWidth:'60%'}]
+        });
+    }
+    
+    function initPM10CompareChart() {
+        var chart = echarts.init(document.getElementById('pm10CompareChart'));
+        var sorted = [...allCities].sort(function(a,b){return cityData[a].pm10 - cityData[b].pm10;});
+        var values = sorted.map(function(c){return cityData[c].pm10;});
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'15%',right:'10%',bottom:'15%',top:'10%'},
+            xAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            yAxis:{type:'category',data:sorted,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            series:[{type:'bar',data:values.map(function(v){return{value:v,itemStyle:{color:'#f97316',borderRadius:[0,4,4,0]}}}),barWidth:'60%'}]
+        });
+    }
+    
+    function initPollutantGroupChart() {
+        var chart = echarts.init(document.getElementById('pollutantGroupChart'));
+        var top5 = allCities.slice(0,5);
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            grid:{left:'5%',right:'5%',bottom:'15%',top:'5%'},
+            legend:{data:['PM2.5','PM10','NO2','O3'],bottom:'0%',textStyle:{color:'#9ca3af'}},
+            xAxis:{type:'category',data:top5,axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11}},
+            yAxis:{type:'value',axisLine:{lineStyle:{color:'#374151'}},axisLabel:{color:'#9ca3af',fontSize:11},splitLine:{lineStyle:{color:'#374151',type:'dashed'}}},
+            series:[
+                {name:'PM2.5',type:'bar',data:top5.map(function(c){return cityData[c].pm25;}),itemStyle:{color:'#ef4444'}},
+                {name:'PM10',type:'bar',data:top5.map(function(c){return cityData[c].pm10;}),itemStyle:{color:'#f97316'}},
+                {name:'NO2',type:'bar',data:top5.map(function(c){return cityData[c].no2;}),itemStyle:{color:'#eab308'}},
+                {name:'O3',type:'bar',data:top5.map(function(c){return cityData[c].o3;}),itemStyle:{color:'#10b981'}}
+            ]
+        });
+    }
+    
+    function initCityHeatmapChart() {
+        var chart = echarts.init(document.getElementById('cityHeatmapChart'));
+        var mapData = [
+            {name:'北京',value:72,coord:[116.46,39.92]},{name:'天津',value:70,coord:[117.2,39.13]},
+            {name:'上海',value:73,coord:[121.48,31.22]},{name:'重庆',value:72,coord:[106.54,29.59]},
+            {name:'广州',value:68,coord:[113.23,23.16]},{name:'深圳',value:74,coord:[114.07,22.62]},
+            {name:'南京',value:76,coord:[118.78,32.04]},{name:'苏州',value:70,coord:[120.62,31.32]},
+            {name:'徐州',value:73,coord:[117.2,34.22]},{name:'杭州',value:76,coord:[120.19,30.26]}
+        ];
+        
+        chart.setOption({
+            backgroundColor:'transparent',
+            geo:{map:'china',roam:true,zoom:1.2,label:{show:true,color:'#9ca3af',fontSize:10},itemStyle:{areaColor:'rgba(31,41,55,0.8)',borderColor:'#374151',borderWidth:1}},
+            visualMap:{min:60,max:80,calculable:true,orient:'vertical',right:'2%',top:'center',textStyle:{color:'#9ca3af'},inRange:{color:['#10b981','#f59e0b','#ef4444']}},
+            series:[{type:'scatter',coordinateSystem:'geo',data:mapData.map(function(item){return{name:item.name,value:[item.coord[0],item.coord[1],item.value],symbolSize:item.value/4,itemStyle:{color:getAQIColor(item.value)}};}),label:{show:true,position:'top',color:'#fff',fontSize:11}}]
+        });
+    }
+    
+    window.onload = function() {
+        initOverviewCharts();
+        renderTable();
+    };
     </script>
 </body>
 </html>
